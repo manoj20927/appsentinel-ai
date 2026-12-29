@@ -1,0 +1,18 @@
+{
+  "name": "@appsentinel/rules",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/generate-manifest.mjs",
+    "test": "node --test dist/index.test.js"
+  },
+  "dependencies": {
+    "@appsentinel/contracts": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,25 @@
+# AppSentinel AI — Threat Model (P0-A & P0-B)
+
+**Version:** 0.1 · Scope: Auth/Tenancy, Sandbox Billing/Usage Ledger, Restricted Operator Console, Quarantined APK Upload, Isolated Static Worker, Reports/CLI.
+
+## Assets to Protect
+1. Tenant isolation boundary (organizations, projects, artifacts, findings, invoices, usage quotas).
+2. Secret-like artifacts inside uploaded binaries (synthetic in pilot; potentially real customer credentials in production).
+3. Billing integrity (plan prices, subscription state transitions, usage reservations, webhook signing secrets).
+4. Operator privilege boundary (MFA, role separation, append-only audit trail).
+5. Host filesystem and control-plane credentials during untrusted APK parsing.
+
+## Threat Matrix & Implemented Mitigations
+
+| ID | Threat | Attack Vector | Mitigation in v0.1 | Residual Risk / Pre-Launch Gate |
+|---|---|---|---|---|
+| TM-01 | Cross-tenant data leak | Guess UUIDs for runs, findings, artifacts, invoices, support tickets | Every query scopes by `organization_id` resolved from verified membership; negative integration tests exercise Tenant A vs Tenant B across every route. | Add PostgreSQL Row-Level Security (RLS) policies in production Postgres deployment. |
+| TM-02 | Billing bypass / client tampering | Modify plan price, quota, or subscription status in request body or fake checkout return URL | Server derives prices strictly from immutable `price_versions`; checkout redirect returns `CHECKOUT_PENDING` only; entitlement activation requires HMAC-SHA256 verified webhook + unique event deduplication. | Complete real gateway onboarding, IP/TLS hardening, and PCI-safe hosted checkout review before live payments. |
+| TM-03 | Concurrent quota exhaustion race | Launch multiple parallel scans to exceed Free/Developer hard cap | Atomic DB transaction locks org/meter state (`usage_reservations`) with unique idempotency keys before queueing; verified by concurrency race test. | Load test under high-concurrency PostgreSQL connection pool. |
+| TM-04 | Malicious APK archive (Zip-Slip / Symlink / Zip Bomb) | Craft ZIP entry `../../etc/passwd`, POSIX symlink, or 1000:1 bomb | Upload validator + worker inspect ZIP central directory without extracting to disk; reject `..`, absolute paths, symlink mode bits (`0o120000`), entry count > 10,000, uncompressed total > 250 MB, or compression ratio > 50x. | Move static worker into rootless ephemeral container (gVisor/Firecracker) with read-only rootfs and seccomp before untrusted commercial binaries. |
+| TM-05 | Credential/secret leakage from analyzed APK | Secret literal in DEX or manifest stored plaintext in DB, logs, UI, or report | Worker masks secret-like patterns immediately before emitting JSON; API applies second-pass defense-in-depth redaction (`redactSensitiveText`); no "reveal secret" endpoint exists; negative tests verify synthetic token never appears unmasked. | Add automated log-scrubbing middleware and DLP scanning on export storage. |
+| TM-06 | Unauthorized scanning of third-party apps | Paste public store URL or unowned package ID to trigger private static/dynamic scan | Every run validates an explicit, non-expired `scope` matching project & package ID; `public_insight` scopes are hard-denied from private static/runtime runs on both API and worker boundary. | Add cryptographic domain/store ownership proofs (e.g., signed upload key or assetlinks) for commercial launch. |
+| TM-07 | Operator privilege abuse / silent data viewing | Support agent downloads customer APK or alters invoice/audit records | Internal staff roles separated from customer roles; privileged routes require staff MFA; `/admin/customers` returns sanitized metadata only; no admin APK download endpoint; `audit_events` is append-only (no UPDATE/DELETE routes). | Externalize audit log sink to WORM object storage and add dual-control approval for credit/refund operations. |
+| TM-08 | Worker escape / credential theft | Compromised parser attempts to read DB URL or call internal metadata IP | Subprocess invoked with stripped environment (`PATH` only), CPU/memory rlimits, timeout kill, and no DB or billing tokens; worker only reads a single quarantined file path and writes stdout JSON. | Enforce network namespace isolation (`--network=none`) in container runtime. |
+| TM-09 | Tampered static rules | Modified rule catalog injects false pass or arbitrary logic | Worker computes SHA-256 over canonical rule catalog and verifies against `packages/rules/manifest.json`; mismatches abort run with `ERROR` coverage (never silent pass). | Sign rule manifests with offline KMS asymmetric key (Ed25519) before production distribution. |
+| TM-10 | False "fixed" release gate | Reduced scan coverage hides an earlier high-severity finding | Comparison engine checks matching rule ID, rule version, and `EXECUTED_PASS` coverage in candidate; missing/skipped/unsupported/errored checks classify as `NOT_RETESTED`, and policy gate outputs `INCOMPLETE` or `REVIEW`, never `PASS_WITHIN_TESTED_SCOPE`. | Extend comparability checks to device/OS matrix in P1 runtime lab. |

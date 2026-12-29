@@ -1,0 +1,26 @@
+{
+  "name": "appsentinel-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AppSentinel AI — Authorized mobile release quality, security auditing, and commercial subscription platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspace=@appsentinel/contracts && npm run build --workspace=@appsentinel/rules && npm run build --workspace=@appsentinel/policy && npm run build --workspace=@appsentinel/reporting && npm run build --workspace=@appsentinel/api && npm run build --workspace=@appsentinel/cli && npm run build --workspace=@appsentinel/dashboard",
+    "build:backend": "npm run build --workspace=@appsentinel/contracts && npm run build --workspace=@appsentinel/rules && npm run build --workspace=@appsentinel/policy && npm run build --workspace=@appsentinel/reporting && npm run build --workspace=@appsentinel/api && npm run build --workspace=@appsentinel/cli",
+    "fixtures:generate": "python3 packages/test-fixtures/generate_fixtures.py",
+    "test:worker": "python3 -m unittest discover -s workers/static -p 'test_*.py' -v",
+    "test:packages": "npm run test --workspace=@appsentinel/rules && npm run test --workspace=@appsentinel/policy && npm run test --workspace=@appsentinel/reporting",
+    "test:api": "npm run test --workspace=@appsentinel/api",
+    "test:recovery": "node infra/dev/recovery-drill.mjs",
+    "test": "npm run fixtures:generate && npm run test:worker && npm run test:packages && npm run test:api && npm run test:recovery",
+    "dev:api": "npm run dev --workspace=@appsentinel/api",
+    "dev:dashboard": "npm run dev --workspace=@appsentinel/dashboard",
+    "cli": "node apps/cli/dist/index.js"
+  }
+}

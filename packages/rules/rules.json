@@ -1,0 +1,136 @@
+{
+  "rulesetVersion": "1.0.0",
+  "platform": "android",
+  "standardReference": "OWASP MASVS v2.1.0 / MASTG",
+  "rules": [
+    {
+      "ruleId": "AND-CFG-001",
+      "ruleVersion": "1.0.0",
+      "category": "code_quality_configuration",
+      "title": "Android application marked debuggable in manifest",
+      "standardControlRefs": ["MASVS-CODE-2", "MASTG-TEST-0039"],
+      "severity": "high",
+      "confidence": "confirmed",
+      "requiredForReleaseGate": true,
+      "description": "Detects android:debuggable=\"true\" in AndroidManifest.xml, which allows debugging and runtime inspection on test or compromised devices.",
+      "remediation": "Set android:debuggable=\"false\" (or omit it in release variants) in AndroidManifest.xml and verify Gradle release buildType configuration."
+    },
+    {
+      "ruleId": "AND-NET-001",
+      "ruleVersion": "1.0.0",
+      "category": "network_security",
+      "title": "Cleartext HTTP traffic explicitly permitted",
+      "standardControlRefs": ["MASVS-NETWORK-1", "MASTG-TEST-0024"],
+      "severity": "high",
+      "confidence": "confirmed",
+      "requiredForReleaseGate": true,
+      "description": "Detects android:usesCleartextTraffic=\"true\" in AndroidManifest.xml, permitting unencrypted HTTP traffic.",
+      "remediation": "Disable cleartext traffic in release builds (android:usesCleartextTraffic=\"false\") and enforce HTTPS via network_security_config.xml."
+    },
+    {
+      "ruleId": "AND-STO-001",
+      "ruleVersion": "1.0.0",
+      "category": "data_storage",
+      "title": "Application data backup enabled without restriction",
+      "standardControlRefs": ["MASVS-STORAGE-2", "MASTG-TEST-0009"],
+      "severity": "medium",
+      "confidence": "confirmed",
+      "requiredForReleaseGate": true,
+      "description": "Detects android:allowBackup=\"true\" in AndroidManifest.xml without explicit data extraction rules.",
+      "remediation": "Set android:allowBackup=\"false\" or define explicit fullBackupContent / dataExtractionRules excluding sensitive tokens and local caches."
+    },
+    {
+      "ruleId": "AND-PLT-001",
+      "ruleVersion": "1.0.0",
+      "category": "platform_interaction",
+      "title": "Exported Android component without explicit permission guard",
+      "standardControlRefs": ["MASVS-PLATFORM-1", "MASTG-TEST-0029"],
+      "severity": "high",
+      "confidence": "likely",
+      "requiredForReleaseGate": true,
+      "description": "Detects non-launcher exported Activity, Service, Receiver, or Provider entries lacking an explicit android:permission attribute.",
+      "remediation": "Set android:exported=\"false\" for internal components or enforce a signature-level permission and strict input validation on exported entrypoints."
+    },
+    {
+      "ruleId": "AND-SEC-001",
+      "ruleVersion": "1.0.0",
+      "category": "secrets_hygiene",
+      "title": "Candidate hardcoded secret-like literal detected in DEX strings",
+      "standardControlRefs": ["MASVS-STORAGE-1", "MASTG-TEST-0012"],
+      "severity": "critical",
+      "confidence": "likely",
+      "requiredForReleaseGate": true,
+      "description": "Detects high-risk secret-like tokens/keys inside compiled DEX string pools. Matched strings are always masked before persistence and never validated externally.",
+      "remediation": "Remove static credentials from client bundles, issue short-lived scoped tokens from your backend, and rotate any exposed key."
+    },
+    {
+      "ruleId": "AND-LOG-001",
+      "ruleVersion": "1.0.0",
+      "category": "logging_hygiene",
+      "title": "Candidate sensitive logging callsite detected in DEX",
+      "standardControlRefs": ["MASVS-STORAGE-2", "MASTG-TEST-0003"],
+      "severity": "medium",
+      "confidence": "possible",
+      "requiredForReleaseGate": false,
+      "description": "Detects Android Log.* callsites alongside sensitive token/password/session log strings. Static presence alone does not prove runtime emission.",
+      "remediation": "Strip debug logging in release builds via ProGuard/R8 rules and ensure sensitive fields are never logged."
+    },
+    {
+      "ruleId": "AND-CRY-001",
+      "ruleVersion": "1.0.0",
+      "category": "cryptography",
+      "title": "Weak cryptographic or permissive TLS trust indicator",
+      "standardControlRefs": ["MASVS-CRYPTO-1", "MASTG-TEST-0014"],
+      "severity": "high",
+      "confidence": "likely",
+      "requiredForReleaseGate": true,
+      "description": "Detects insecure cipher mode literals (e.g., AES/ECB) or permissive hostname verification indicators in DEX strings.",
+      "remediation": "Use authenticated encryption (AES/GCM/NoPadding) and platform-default TLS certificate/hostname verification."
+    },
+    {
+      "ruleId": "AND-DEP-001",
+      "ruleVersion": "1.0.0",
+      "category": "supply_chain",
+      "title": "Known vulnerable dependency version identified in archive metadata",
+      "standardControlRefs": ["MASVS-CODE-3", "MASTG-TEST-0041"],
+      "severity": "high",
+      "confidence": "likely",
+      "requiredForReleaseGate": true,
+      "description": "Matches META-INF/*.version entries against versioned advisory metadata. A version match indicates an affected range, not automatic proof of exploitability.",
+      "remediation": "Upgrade the affected library to a non-vulnerable patched release and re-verify in a subsequent build scan."
+    },
+    {
+      "ruleId": "AND-SIG-001",
+      "ruleVersion": "1.0.0",
+      "category": "code_integrity",
+      "title": "Missing META-INF signing certificate entries",
+      "standardControlRefs": ["MASVS-CODE-1", "MASTG-TEST-0038"],
+      "severity": "medium",
+      "confidence": "confirmed",
+      "requiredForReleaseGate": true,
+      "description": "Checks for META-INF/*.SF and certificate block entries (.RSA/.DSA/.EC). Note: APK Signature Scheme v2/v3 blocks outside META-INF require dedicated block inspection.",
+      "remediation": "Sign release artifacts using your authorized release signing pipeline and verify signature blocks before store distribution."
+    },
+    {
+      "ruleId": "AND-PRV-001",
+      "ruleVersion": "1.0.0",
+      "category": "privacy_permissions",
+      "title": "Sensitive Android permissions declared in manifest",
+      "standardControlRefs": ["MASVS-PRIVACY-1", "MASTG-TEST-0045"],
+      "severity": "info",
+      "confidence": "confirmed",
+      "requiredForReleaseGate": false,
+      "description": "Inventories sensitive runtime permissions (location, camera, contacts, microphone, storage). Declared permissions are reported separately from observed runtime usage.",
+      "remediation": "Confirm every sensitive permission matches your declared privacy policy and request permissions only with clear user context."
+    }
+  ],
+  "vulnerableDependencyAdvisories": [
+    {
+      "packageName": "com.example_http-helper",
+      "affectedVersions": ["1.0.0", "1.1.0", "1.2.0"],
+      "fixedVersion": "1.4.2",
+      "advisoryRef": "APPSENTINEL-FIXTURE-ADV-2026-001",
+      "summary": "Synthetic pilot fixture advisory: insecure redirect header forwarding in versions <= 1.2.0."
+    }
+  ]
+}

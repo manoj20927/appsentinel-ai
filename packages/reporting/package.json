@@ -1,0 +1,20 @@
+{
+  "name": "@appsentinel/reporting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test dist/index.test.js"
+  },
+  "dependencies": {
+    "@appsentinel/contracts": "0.1.0",
+    "@appsentinel/policy": "0.1.0",
+    "@appsentinel/rules": "0.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2"
+  }
+}
